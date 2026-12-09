@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAEFF6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="筆記" />
+  <title>筆記</title>
+  <style>
+    :root {
+      --bg-home: #FAEFF6;
+      --bg-card: #FFFFFF;
+      --bg-editor: #FFFFFF;
+      --accent-pink: #F4D2DF;
+      --accent-pink-active: #E8BFD0;
+      --text-primary: #1F1F1F;
+      --text-secondary: #5C5C5C;
+      --text-muted: #9E9E9E;
+      --divider-pink: #EEDAE5;
+      --divider-editor: #EFEFEF;
+      --danger: #D9534F;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "MiSans", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-home);
+      color: var(--text-primary);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* 主畫面容器 */
+    #home-view {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-home);
+      padding-top: env(safe-area-inset-top, 16px);
+    }
+
+    .home-header {
+      padding: 18px 20px 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .home-title {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text-primary);
+    }
+
+    .note-count {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* 搜尋欄 */
+    .search-wrapper {
+      padding: 6px 16px 14px;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-card);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 2px 8px rgba(212, 165, 185, 0.14);
+      border: 1.5px solid transparent;
+      transition: border-color 0.2s ease;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--accent-pink);
+    }
+
+    .search-icon {
+      width: 17px;
+      height: 17px;
+      color: var(--text-muted);
+      margin-right: 9px;
+      flex-shrink: 0;
+    }
+
+    .search-input {
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 14.5px;
+      color: var(--text-primary);
+      width: 100%;
+      user-select: text;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .clear-search-btn {
+      display: none;
+      border: none;
+      background: #F0E4EB;
+      color: var(--text-secondary);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 12px;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-left: 6px;
+      flex-shrink: 0;
+    }
+
+    .clear-search-btn.visible {
+      display: flex;
+    }
+
+    /* 雙欄瀑布流區域 */
+    .notes-scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 2px 16px 104px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .notes-scroll-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    .masonry-grid {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .masonry-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 筆記卡片 */
+    .note-card {
+      background-color: var(--bg-card);
+      border-radius: 16px;
+      padding: 15px 14px 13px;
+      box-shadow: 0 3px 12px rgba(212, 165, 185, 0.16);
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      word-break: break-word;
+    }
+
+    .note-card:active {
+      transform: scale(0.975);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.38;
+      margin-bottom: 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-body {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 11px;
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: pre-line;
+    }
+
+    .card-body.empty {
+      color: var(--text-muted);
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+    }
+
+    .card-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .card-date {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .pin-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background-color: var(--accent-pink);
+      color: #222222;
+      flex-shrink: 0;
+    }
+
+    .card-more-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 26px;
+      height: 24px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-right: -4px;
+    }
+
+    .card-more-btn:active {
+      background-color: var(--bg-home);
+      color: var(--text-primary);
+    }
+
+    /* 空白狀態 */
+    .empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 70px 24px;
+      color: var(--text-muted);
+    }
+
+    .empty-state.visible {
+      display: flex;
+    }
+
+    .empty-icon-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background-color: var(--accent-pink);
+      color: #222222;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .empty-text {
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .empty-subtext {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* 右下角懸浮新增按鈕 */
+    .fab-btn {
+      position: fixed;
+      right: 24px;
+      bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--accent-pink);
+      color: #222222;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(226, 173, 195, 0.75);
+      cursor: pointer;
+      z-index: 20;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .fab-btn:active {
+      transform: scale(0.92);
+      background-color: var(--accent-pink-active);
+    }
+
+    /* 全螢幕純白打字編輯器 */
+    #editor-view {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg-editor);
+      display: flex;
+      flex-direction: column;
+      z-index: 50;
+      transform: translateX(100%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-top: env(safe-area-inset-top, 12px);
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+    }
+
+    #editor-view.open {
+      transform: translateX(0);
+    }
+
+    .editor-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--divider-editor);
+      background-color: var(--bg-editor);
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .icon-btn:active {
+      background-color: #F4F4F4;
+    }
+
+    .icon-btn.pinned-active {
+      background-color: var(--accent-pink);
+      color: #222222;
+    }
+
+    .editor-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .done-btn {
+      border: none;
+      background-color: var(--accent-pink);
+      color: #222222;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 7px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      margin-left: 4px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .done-btn:active {
+      background-color: var(--accent-pink-active);
+      transform: scale(0.95);
+    }
+
+    .editor-meta {
+      padding: 10px 20px 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-editor);
+    }
+
+    .editor-title-input {
+      border: none;
+      outline: none;
+      background-color: var(--bg-editor);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 10px 20px 12px;
+      width: 100%;
+      user-select: text;
+    }
+
+    .editor-title-input::placeholder {
+      color: #C2C2C2;
+      font-weight: 600;
+    }
+
+    .editor-divider {
+      height: 1px;
+      background-color: var(--divider-editor);
+      margin: 0 20px;
+    }
+
+    .editor-body-textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      background-color: var(--bg-editor);
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text-primary);
+      padding: 14px 20px 32px;
+      width: 100%;
+      user-select: text;
+    }
+
+    .editor-body-textarea::placeholder {
+      color: #C2C2C2;
+    }
+
+    /* 底部操作選單 (Action Sheet) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.32);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      opacity: 1;
+    }
+
+    .action-sheet {
+      width: 100%;
+      max-width: 480px;
+      background-color: var(--bg-home);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+      transform: translateY(100%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .action-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background-color: #D8C2CE;
+      margin: 0 auto 14px;
+    }
+
+    .sheet-note-title {
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: center;
+      margin-bottom: 14px;
+      padding: 0 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sheet-group {
+      background-color: #FFFFFF;
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .sheet-btn {
+      width: 100%;
+      border: none;
+      background: #FFFFFF;
+      padding: 15px 16px;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .sheet-btn + .sheet-btn {
+      border-top: 1px solid #F3EDF0;
+    }
+
+    .sheet-btn:active {
+      background-color: #FAF4F7;
+    }
+
+    .sheet-btn.danger {
+      color: var(--danger);
+    }
+
+    .sheet-btn.cancel {
+      border-radius: 16px;
+      font-weight: 600;
+    }
+
+    /* 自訂刪除確認視窗 (兼容 Android WebView / APK) */
+    .confirm-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.38);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .confirm-backdrop.open {
+      display: flex;
+    }
+
+    .confirm-box {
+      background: #FFFFFF;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 310px;
+      padding: 22px 20px 18px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+    }
+
+    .confirm-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .confirm-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+      line-height: 1.45;
+    }
+
+    .confirm-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .confirm-btn {
+      flex: 1;
+      border: none;
+      padding: 11px 0;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .confirm-btn.cancel {
+      background: #F3F3F3;
+      color: var(--text-secondary);
+    }
+
+    .confirm-btn.delete {
+      background: var(--accent-pink);
+      color: #222222;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 主畫面 -->
+  <div id="home-view">
+    <header class="home-header">
+      <h1 class="home-title">筆記</h1>
+      <span class="note-count" id="note-count">0 則筆記</span>
+    </header>
+
+    <div class="search-wrapper">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="search-input" class="search-input" placeholder="搜尋筆記標題或內容..." />
+        <button type="button" id="clear-search-btn" class="clear-search-btn" aria-label="清除搜尋">✕</button>
+      </div>
+    </div>
+
+    <main class="notes-scroll-area" id="notes-scroll-area">
+      <div class="masonry-grid" id="masonry-grid">
+        <div class="masonry-col" id="col-left"></div>
+        <div class="masonry-col" id="col-right"></div>
+      </div>
+
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon-circle">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </div>
+        <div class="empty-text" id="empty-title">仲未有任何筆記</div>
+        <div class="empty-subtext" id="empty-subtitle">撳右下角「+」開始記低靈感吧</div>
+      </div>
+    </main>
+
+    <button type="button" class="fab-btn" id="add-note-btn" aria-label="新增筆記">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 全螢幕純白打字編輯器 -->
+  <section id="editor-view" aria-hidden="true">
+    <div class="editor-topbar">
+      <button type="button" class="icon-btn" id="editor-back-btn" aria-label="返回">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <div class="editor-actions">
+        <button type="button" class="icon-btn" id="editor-pin-btn" aria-label="頂置筆記" title="頂置">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 17v5"></path>
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="editor-delete-btn" aria-label="刪除筆記" title="刪除">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="done-btn" id="editor-done-btn">完成</button>
+      </div>
+    </div>
+
+    <div class="editor-meta">
+      <span id="editor-timestamp">今天</span>
+      <span>·</span>
+      <span id="editor-char-count">0 字</span>
+    </div>
+
+    <input type="text" id="editor-title" class="editor-title-input" placeholder="標題" maxlength="100" />
+    <div class="editor-divider"></div>
+    <textarea id="editor-body" class="editor-body-textarea" placeholder="開始輸入筆記內容..."></textarea>
+  </section>
+
+  <!-- 卡片底部操作選單 -->
+  <div class="modal-backdrop" id="sheet-backdrop">
+    <div class="action-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-note-title" id="sheet-note-title">筆記選項</div>
+      <div class="sheet-group">
+        <button type="button" class="sheet-btn" id="sheet-pin-btn">頂置筆記</button>
+        <button type="button" class="sheet-btn danger" id="sheet-delete-btn">刪除筆記</button>
+      </div>
+      <button type="button" class="sheet-btn cancel" id="sheet-cancel-btn">取消</button>
+    </div>
+  </div>
+
+  <!-- 自訂刪除確認對話框 -->
+  <div class="confirm-backdrop" id="confirm-backdrop">
+    <div class="confirm-box">
+      <div class="confirm-title">刪除呢則筆記？</div>
+      <div class="confirm-desc">刪除之後將無法復原。</div>
+      <div class="confirm-btns">
+        <button type="button" class="confirm-btn cancel" id="confirm-cancel-btn">取消</button>
+        <button type="button" class="confirm-btn delete" id="confirm-ok-btn">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'xiaomi_pink_notepad_v1';
+
+    const DEFAULT_NOTES = [
+      {
+        id: 'note_sample_1',
+        title: '歡迎使用粉紅筆記',
+        body: '支援新增、修改、刪除、自動儲存同頂置功能！撳右下角「+」即可新增筆記。',
+        pinned: true,
+        updatedAt: Date.now()
+      },
+      {
+        id: 'note_sample_2',
+        title: '購物清單',
+        body: '',
+        pinned: false,
+        updatedAt: Date.now() - 3600 * 1000 * 5
+      }
+    ];
+
+    let notes = [];
+    let currentEditingId = null;
+    let sheetTargetId = null;
+    let pendingDeleteId = null;
+    let searchQuery = '';
+
+    // DOM Elements
+    const colLeft = document.getElementById('col-left');
+    const colRight = document.getElementById('col-right');
+    const masonryGrid = document.getElementById('masonry-grid');
+    const emptyState = document.getElementById('empty-state');
+    const emptyTitle = document.getElementById('empty-title');
+    const emptySubtitle = document.getElementById('empty-subtitle');
+    const noteCountEl = document.getElementById('note-count');
+
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('clear-search-btn');
+    const addNoteBtn = document.getElementById('add-note-btn');
+
+    const editorView = document.getElementById('editor-view');
+    const editorBackBtn = document.getElementById('editor-back-btn');
+    const editorPinBtn = document.getElementById('editor-pin-btn');
+    const editorDeleteBtn = document.getElementById('editor-delete-btn');
+    const editorDoneBtn = document.getElementById('editor-done-btn');
+    const editorTimestamp = document.getElementById('editor-timestamp');
+    const editorCharCount = document.getElementById('editor-char-count');
+    const editorTitle = document.getElementById('editor-title');
+    const editorBody = document.getElementById('editor-body');
+
+    const sheetBackdrop = document.getElementById('sheet-backdrop');
+    const sheetNoteTitle = document.getElementById('sheet-note-title');
+    const sheetPinBtn = document.getElementById('sheet-pin-btn');
+    const sheetDeleteBtn = document.getElementById('sheet-delete-btn');
+    const sheetCancelBtn = document.getElementById('sheet-cancel-btn');
+
+    const confirmBackdrop = document.getElementById('confirm-backdrop');
+    const confirmCancelBtn = document.getElementById('confirm-cancel-btn');
+    const confirmOkBtn = document.getElementById('confirm-ok-btn');
+
+    function loadNotes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          notes = JSON.parse(raw);
+        } else {
+          notes = [...DEFAULT_NOTES];
+          saveNotes();
+        }
+      } catch (e) {
+        notes = [...DEFAULT_NOTES];
+      }
+    }
+
+    function saveNotes() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+      } catch (e) {
+        console.error('儲存失敗', e);
+      }
+    }
+
+    function formatDateLabel(ts) {
+      const d = new Date(ts);
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const timeStr = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+      const isToday = d.getFullYear() === now.getFullYear() &&
+                      d.getMonth() === now.getMonth() &&
+                      d.getDate() === now.getDate();
+      if (isToday) return `今天 ${timeStr}`;
+
+      const yesterday = new Date(now);
+      yesterday.setDate(now.getDate() - 1);
+      const isYesterday = d.getFullYear() === yesterday.getFullYear() &&
+                          d.getMonth() === yesterday.getMonth() &&
+                          d.getDate() === yesterday.getDate();
+      if (isYesterday) return `昨天 ${timeStr}`;
+
+      return `${d.getMonth() + 1}月${d.getDate()}日`;
+    }
+
+    function renderNotes() {
+      const q = searchQuery.trim().toLowerCase();
+      const sorted = [...notes].sort((a, b) => {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        return b.updatedAt - a.updatedAt;
+      });
+
+      const filtered = q
+        ? sorted.filter(n =>
+            (n.title && n.title.toLowerCase().includes(q)) ||
+            (n.body && n.body.toLowerCase().includes(q))
+          )
+        : sorted;
+
+      noteCountEl.textContent = `${notes.length} 則筆記`;
+      colLeft.innerHTML = '';
+      colRight.innerHTML = '';
+
+      if (filtered.length === 0) {
+        masonryGrid.style.display = 'none';
+        emptyState.classList.add('visible');
+        if (q) {
+          emptyTitle.textContent = '搵唔到相關筆記';
+          emptySubtitle.textContent = '試下用其他關鍵字搜尋';
+        } else {
+          emptyTitle.textContent = '仲未有任何筆記';
+          emptySubtitle.textContent = '撳右下角「+」開始記低靈感吧';
+        }
+        return;
+      }
+
+      masonryGrid.style.display = 'flex';
+      emptyState.classList.remove('visible');
+
+      filtered.forEach((note, index) => {
+        const card = document.createElement('article');
+        card.className = 'note-card';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'card-title';
+        titleEl.textContent = note.title.trim() || '無標題';
+
+        const bodyEl = document.createElement('div');
+        const hasBody = note.body && note.body.trim().length > 0;
+        bodyEl.className = hasBody ? 'card-body' : 'card-body empty';
+        bodyEl.textContent = hasBody ? note.body.trim() : '無附加文案';
+
+        const footer = document.createElement('div');
+        footer.className = 'card-footer';
+
+        const metaLeft = document.createElement('div');
+        metaLeft.className = 'card-meta-left';
+
+        const dateEl = document.createElement('span');
+        dateEl.className = 'card-date';
+        dateEl.textContent = formatDateLabel(note.updatedAt);
+        metaLeft.appendChild(dateEl);
+
+        if (note.pinned) {
+          const pinBadge = document.createElement('span');
+          pinBadge.className = 'pin-badge';
+          pinBadge.title = '已頂置';
+          pinBadge.innerHTML = `
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M16 3a1 1 0 0 1 .707 1.707L15 6.414V11l2.293 2.293A1 1 0 0 1 16.586 15H13v6a1 1 0 1 1-2 0v-6H7.414a1 1 0 0 1-.707-1.707L9 11V6.414L7.293 4.707A1 1 0 0 1 8 3h8z"/>
+            </svg>
+          `;
+          metaLeft.appendChild(pinBadge);
+        }
+
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'card-more-btn';
+        moreBtn.setAttribute('aria-label', '更多選項');
+        moreBtn.innerHTML = `
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="12" r="2"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+            <circle cx="19" cy="12" r="2"></circle>
+          </svg>
+        `;
+        moreBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openActionSheet(note.id);
+        });
+
+        footer.appendChild(metaLeft);
+        footer.appendChild(moreBtn);
+
+        card.appendChild(titleEl);
+        card.appendChild(bodyEl);
+        card.appendChild(footer);
+
+        card.addEventListener('click', () => openEditor(note.id));
+
+        if (index % 2 === 0) {
+          colLeft.appendChild(card);
+        } else {
+          colRight.appendChild(card);
+        }
+      });
+    }
+
+    function updateEditorMeta(note) {
+      const totalChars = (editorTitle.value + editorBody.value).replace(/\s/g, '').length;
+      editorCharCount.textContent = `${totalChars} 字`;
+      if (note) {
+        editorTimestamp.textContent = formatDateLabel(note.updatedAt);
+        editorPinBtn.classList.toggle('pinned-active', !!note.pinned);
+      }
+    }
+
+    function openEditor(noteId = null) {
+      if (noteId) {
+        const note = notes.find(n => n.id === noteId);
+        if (!note) return;
+        currentEditingId = note.id;
+        editorTitle.value = note.title;
+        editorBody.value = note.body;
+        updateEditorMeta(note);
+      } else {
+        const newNote = {
+          id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: '',
+          body: '',
+          pinned: false,
+          updatedAt: Date.now()
+        };
+        notes.unshift(newNote);
+        currentEditingId = newNote.id;
+        editorTitle.value = '';
+        editorBody.value = '';
+        updateEditorMeta(newNote);
+      }
+
+      editorView.classList.add('open');
+      editorView.setAttribute('aria-hidden', 'false');
+      if (!noteId) {
+        setTimeout(() => editorTitle.focus(), 220);
+      }
+    }
+
+    function syncCurrentNoteFromInputs() {
+      if (!currentEditingId) return;
+      const note = notes.find(n => n.id === currentEditingId);
+      if (!note) return;
+      note.title = editorTitle.value;
+      note.body = editorBody.value;
+      note.updatedAt = Date.now();
+      saveNotes();
+      updateEditorMeta(note);
+    }
+
+    function closeEditor() {
+      if (currentEditingId) {
+        const idx = notes.findIndex(n => n.id === currentEditingId);
+        if (idx !== -1) {
+          const n = notes[idx];
+          // 如果完全無輸入任何標題同內容，自動清理空白草稿
+          if (!n.title.trim() && !n.body.trim()) {
+            notes.splice(idx, 1);
+            saveNotes();
+          }
+        }
+      }
+      currentEditingId = null;
+      editorTitle.blur();
+      editorBody.blur();
+      editorView.classList.remove('open');
+      editorView.setAttribute('aria-hidden', 'true');
+      renderNotes();
+    }
+
+    function togglePin(noteId) {
+      const note = notes.find(n => n.id === noteId);
+      if (!note) return;
+      note.pinned = !note.pinned;
+      saveNotes();
+      if (currentEditingId === noteId) {
+        updateEditorMeta(note);
+      }
+      renderNotes();
+    }
+
+    function requestDelete(noteId) {
+      pendingDeleteId = noteId;
+      confirmBackdrop.classList.add('open');
+    }
+
+    function executeDelete() {
+      if (!pendingDeleteId) return;
+      const targetId = pendingDeleteId;
+      pendingDeleteId = null;
+      confirmBackdrop.classList.remove('open');
+
+      notes = notes.filter(n => n.id !== targetId);
+      saveNotes();
+
+      if (currentEditingId === targetId) {
+        currentEditingId = null;
+        editorView.classList.remove('open');
+        editorView.setAttribute('aria-hidden', 'true');
+      }
+      renderNotes();
+    }
+
+    function openActionSheet(noteId) {
+      const note = notes.find(n => n.id === noteId);
+      if (!note) return;
+      sheetTargetId = noteId;
+      sheetNoteTitle.textContent = note.title.trim() || '無標題筆記';
+      sheetPinBtn.textContent = note.pinned ? '取消頂置' : '頂置筆記';
+      sheetBackdrop.classList.add('open');
+    }
+
+    function closeActionSheet() {
+      sheetTargetId = null;
+      sheetBackdrop.classList.remove('open');
+    }
+
+    // Event Listeners
+    addNoteBtn.addEventListener('click', () => openEditor(null));
+    editorBackBtn.addEventListener('click', closeEditor);
+    editorDoneBtn.addEventListener('click', closeEditor);
+
+    editorTitle.addEventListener('input', syncCurrentNoteFromInputs);
+    editorBody.addEventListener('input', syncCurrentNoteFromInputs);
+
+    editorPinBtn.addEventListener('click', () => {
+      if (currentEditingId) togglePin(currentEditingId);
+    });
+
+    editorDeleteBtn.addEventListener('click', () => {
+      if (currentEditingId) requestDelete(currentEditingId);
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('visible', searchQuery.length > 0);
+      renderNotes();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.remove('visible');
+      renderNotes();
+    });
+
+    sheetCancelBtn.addEventListener('click', closeActionSheet);
+    sheetBackdrop.addEventListener('click', (e) => {
+      if (e.target === sheetBackdrop) closeActionSheet();
+    });
+
+    sheetPinBtn.addEventListener('click', () => {
+      const id = sheetTargetId;
+      closeActionSheet();
+      if (id) togglePin(id);
+    });
+
+    sheetDeleteBtn.addEventListener('click', () => {
+      const id = sheetTargetId;
+      closeActionSheet();
+      if (id) requestDelete(id);
+    });
+
+    confirmCancelBtn.addEventListener('click', () => {
+      pendingDeleteId = null;
+      confirmBackdrop.classList.remove('open');
+    });
+
+    confirmOkBtn.addEventListener('click', executeDelete);
+
+    // 支援 Android 返回鍵關閉編輯器或選單
+    window.addEventListener('popstate', () => {
+      if (confirmBackdrop.classList.contains('open')) {
+        confirmBackdrop.classList.remove('open');
+      } else if (sheetBackdrop.classList.contains('open')) {
+        closeActionSheet();
+      } else if (editorView.classList.contains('open')) {
+        closeEditor();
+      }
+    });
+
+    // Init
+    loadNotes();
+    renderNotes();
+  </script>
+</body>
+</html>
