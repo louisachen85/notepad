@@ -8,6 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="筆記" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
   <title>筆記</title>
   <style>
     :root {
@@ -534,7 +537,7 @@
       font-weight: 600;
     }
 
-    /* 自訂刪除確認視窗 (兼容 Android WebView / APK) */
+    /* 自訂刪除確認視窗 */
     .confirm-backdrop {
       position: fixed;
       inset: 0;
@@ -711,6 +714,12 @@
   </div>
 
   <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
     const STORAGE_KEY = 'xiaomi_pink_notepad_v1';
 
     const DEFAULT_NOTES = [
@@ -736,7 +745,6 @@
     let pendingDeleteId = null;
     let searchQuery = '';
 
-    // DOM Elements
     const colLeft = document.getElementById('col-left');
     const colRight = document.getElementById('col-right');
     const masonryGrid = document.getElementById('masonry-grid');
@@ -970,7 +978,6 @@
         const idx = notes.findIndex(n => n.id === currentEditingId);
         if (idx !== -1) {
           const n = notes[idx];
-          // 如果完全無輸入任何標題同內容，自動清理空白草稿
           if (!n.title.trim() && !n.body.trim()) {
             notes.splice(idx, 1);
             saveNotes();
@@ -1032,7 +1039,6 @@
       sheetBackdrop.classList.remove('open');
     }
 
-    // Event Listeners
     addNoteBtn.addEventListener('click', () => openEditor(null));
     editorBackBtn.addEventListener('click', closeEditor);
     editorDoneBtn.addEventListener('click', closeEditor);
@@ -1085,7 +1091,6 @@
 
     confirmOkBtn.addEventListener('click', executeDelete);
 
-    // 支援 Android 返回鍵關閉編輯器或選單
     window.addEventListener('popstate', () => {
       if (confirmBackdrop.classList.contains('open')) {
         confirmBackdrop.classList.remove('open');
@@ -1096,7 +1101,6 @@
       }
     });
 
-    // Init
     loadNotes();
     renderNotes();
   </script>
